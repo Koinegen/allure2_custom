@@ -22,8 +22,9 @@ export default class DownloadBehavior extends Behavior {
 
     const contentType = el.data("download-type") || "application/octet-stream";
     const target = el.data("download-target") === "_blank";
+    const sourceReport = el.data("source-report") || null;
 
-    reportDataUrl(`${path}`, contentType)
+    reportDataUrl(`${path}`, contentType, sourceReport)
       .then((href) => {
         const link = document.createElement("a");
         link.setAttribute("href", href);

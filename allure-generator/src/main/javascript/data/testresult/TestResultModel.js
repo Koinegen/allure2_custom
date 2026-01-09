@@ -15,6 +15,9 @@ export default class TestResultModel extends Model {
   }
 
   fetch(options) {
+    if (window.multiReportMode && window.multiReportConfig) {
+      throw new Error("TestResultModel should not be used in multi-report mode. Use MultiReportTestResultModel instead.");
+    }
     return reportDataUrl(this.url(), "application/json").then((value) =>
       super.fetch({ ...options, url: value }),
     );

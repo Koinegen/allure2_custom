@@ -20,11 +20,12 @@ class AttachmentView extends View {
     this.fullScreen = !!this.options.fullScreen;
     this.attachment = this.options.attachment;
     this.attachmentInfo = attachmentType(this.attachment.type);
+    this.sourceReport = this.options.sourceReport;
   }
 
   onRender() {
     if (!this.sourceUrl && this.attachmentInfo.type !== "playwright-trace") {
-      reportDataUrl(`data/attachments/${this.attachment.source}`, this.attachment.type)
+      reportDataUrl(`data/attachments/${this.attachment.source}`, this.attachment.type, this.sourceReport)
         .then((sourceUrl) => {
           this.sourceUrl = sourceUrl;
         })
@@ -36,7 +37,7 @@ class AttachmentView extends View {
         .then(this.render);
     }
     if (this.attachmentInfo.type === "playwright-trace" && !this.content) {
-          reportDataUrl(`data/attachments/${this.attachment.source}`, this.attachment.type)
+          reportDataUrl(`data/attachments/${this.attachment.source}`, this.attachment.type, this.sourceReport)
               .then((url) => fetch(url))
               .then((res) => res.blob())
               .then((blob) => {

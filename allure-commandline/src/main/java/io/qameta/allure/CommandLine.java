@@ -158,6 +158,8 @@ public class CommandLine {
                         generateCommand.getResultsOptions().getResultsDirectories(),
                         generateCommand.isCleanReportDirectory(),
                         generateCommand.isSingleFileMode(),
+                        generateCommand.isMultiReportMode(),
+                        generateCommand.getReportsDirectory(),
                         generateCommand.getConfigOptions(),
                         generateCommand.getReportNameOptions(),
                         generateCommand.getReportLanguageOptions()

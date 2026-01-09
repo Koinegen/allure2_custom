@@ -124,6 +124,8 @@ public class Commands {
      * @param resultsDirectories the results directories
      * @param clean              the clean
      * @param singleFileMode     the single file mode
+     * @param multiReportMode    the multi report mode
+     * @param reportsDirectory   the reports directory for multi-report mode
      * @param configuration      the configuration
      * @return the exit code
      */
@@ -131,6 +133,8 @@ public class Commands {
                               final List<Path> resultsDirectories,
                               final boolean clean,
                               final boolean singleFileMode,
+                              final boolean multiReportMode,
+                              final Path reportsDirectory,
                               final Configuration configuration) {
         final boolean directoryExists = Files.exists(reportDirectory);
         if (clean && directoryExists) {
@@ -140,7 +144,9 @@ public class Commands {
             return ExitCode.GENERIC_ERROR;
         }
         final ReportGenerator generator = new ReportGenerator(configuration);
-        if (singleFileMode) {
+        if (multiReportMode) {
+            generator.generateMultiReport(reportDirectory, reportsDirectory);
+        } else if (singleFileMode) {
             generator.generateSingleFile(reportDirectory, resultsDirectories);
         } else {
             generator.generate(reportDirectory, resultsDirectories);
@@ -156,14 +162,19 @@ public class Commands {
      * @param resultsDirectories the results directories
      * @param clean              the clean
      * @param singleFileMode     the single file mode
+     * @param multiReportMode    the multi report mode
+     * @param reportsDirectory   the reports directory for multi-report mode
      * @param profile            the profile
      * @param reportNameOptions  the report name options
+     * @param reportLanguageOptions the report language options
      * @return the exit code
      */
     public ExitCode generate(final Path reportDirectory,
                              final List<Path> resultsDirectories,
                              final boolean clean,
                              final boolean singleFileMode,
+                             final boolean multiReportMode,
+                             final Path reportsDirectory,
                              final ConfigOptions profile,
                              final ReportNameOptions reportNameOptions,
                              final ReportLanguageOptions reportLanguageOptions) {
@@ -171,7 +182,7 @@ public class Commands {
                 profile, reportNameOptions, reportLanguageOptions
         );
 
-        return generate(reportDirectory, resultsDirectories, clean, singleFileMode, configuration);
+        return generate(reportDirectory, resultsDirectories, clean, singleFileMode, multiReportMode, reportsDirectory, configuration);
     }
 
     /**
@@ -219,6 +230,8 @@ public class Commands {
                 resultsDirectories,
                 false,
                 false,
+                false,
+                null,
                 configuration
         );
         if (exitCode.isSuccess()) {

@@ -50,6 +50,10 @@ const App = new Application({
 });
 
 App.on("start", () => {
+  if (window.multiReportConfig) {
+    window.multiReportMode = true;
+  }
+
   initTranslations().then(() => {
     history.start();
     document.dir = i18next.dir();

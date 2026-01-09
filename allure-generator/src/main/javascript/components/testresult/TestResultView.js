@@ -58,9 +58,10 @@ class TestResultView extends View {
 
     if (uid) {
       const attachment = this.model.getAttachment(uid);
+      const sourceReport = this.model.get("_sourceReport");
       this.modalView = new ModalView({
         childView: attachment
-          ? new AttachmentView({ attachment, fullScreen: true })
+          ? new AttachmentView({ attachment, fullScreen: true, sourceReport })
           : new ErrorSplashView({ code: 404, message: translate("errors.missedAttachment") }),
         title: attachment ? attachment.name || attachment.source : translate("errors.notFound"),
       });

@@ -2,6 +2,7 @@
 <#-- @ftlvariable name="stylesUrls" type="java.lang.String[]" -->
 <#-- @ftlvariable name="jsUrls" type="java.lang.String[]" -->
 <#-- @ftlvariable name="reportDataFiles" type="java.util.Map<java.lang.String,java.lang.String>" -->
+<#-- @ftlvariable name="multiReportConfig" type="java.lang.String" -->
 <#-- @ftlvariable name="analyticsDisable" type="boolean" -->
 <#-- @ftlvariable name="allureVersion" type="java.lang.String" -->
 <#-- @ftlvariable name="reportUuid" type="java.lang.String" -->
@@ -55,6 +56,12 @@
         d('${name}','${value}'),
         </#list>
       ]).then(function(){window.reportDataReady = true;})
+    </script>
+    </#if>
+    <#if multiReportConfig?has_content>
+    <script>
+        window.multiReportConfig = ${multiReportConfig};
+        window.multiReportMode = true;
     </script>
     </#if>
 </body>

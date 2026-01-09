@@ -1,4 +1,5 @@
 import TestResultModel from "../../data/testresult/TestResultModel";
+import MultiReportTestResultModel from "../../data/multireport/MultiReportTestResultModel";
 import { className } from "../../decorators";
 import EmptyView from "../empty/EmptyView";
 import ErrorSplashView from "../error-splash/ErrorSplashView";
@@ -19,22 +20,42 @@ class TestResultTreeView extends SideBySideView {
   showLeaf(treeNode) {
     if (treeNode && treeNode.testResult) {
       const baseUrl = `#${this.options.baseUrl}/${treeNode.testGroup}/${treeNode.testResult}`;
-      const model = new TestResultModel({ uid: treeNode.testResult });
+      const ModelClass = window.multiReportMode && window.multiReportConfig
+        ? MultiReportTestResultModel
+        : TestResultModel;
+
+      let sourceReportPath = null;
+      if (window.multiReportMode && window.multiReportConfig && this.tree) {
+        const testCaseNode = this.tree.findLeaf(treeNode.testGroup, treeNode.testResult);
+        if (testCaseNode && testCaseNode._sourceReportPath) {
+          sourceReportPath = testCaseNode._sourceReportPath;
+        }
+      }
+
+      const model = new ModelClass({ uid: treeNode.testResult });
+      if (sourceReportPath && model.loader) {
+        const report = model.loader.config.reports.find((r) => r.path === sourceReportPath);
+        if (report) {
+          model.set("_sourceReport", report);
+        }
+      }
+
       model.fetch({
-        url: model.url(),
-        success: () =>
+        success: () => {
           this.showChildView(
             "right",
             new TestResultView({ baseUrl, model, routeState: this.routeState }),
-          ),
-        error: () =>
+          );
+        },
+        error: () => {
           this.showChildView(
             "right",
             new ErrorSplashView({
               code: 404,
               message: `Test result with uid "${treeNode.testResult}" not found`,
             }),
-          ),
+          );
+        },
       });
     } else {
       this.showChildView("right", new EmptyView({ message: "No item selected" }));

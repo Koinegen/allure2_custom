@@ -15,6 +15,7 @@
  */
 package io.qameta.allure.core;
 
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import freemarker.template.Template;
 import io.qameta.allure.Constants;
 import io.qameta.allure.PluginConfiguration;
@@ -214,6 +215,87 @@ public class ReportWebGenerator {
             Files.copy(path, target, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             throw new ReportGenerationException("Can't write file " + name, e);
+        }
+    }
+
+    /**
+     * Generate multi-report mode: frontend only with configuration for dynamic loading.
+     *
+     * @param configuration the configuration
+     * @param reportStorage the report storage (not used in multi-report mode)
+     * @param outputDirectory the output directory
+     * @param multiReportConfig the multi-report configuration
+     */
+    public void generateMultiReport(final Configuration configuration,
+                                    final ReportStorage reportStorage,
+                                    final Path outputDirectory,
+                                    final MultiReportConfig multiReportConfig) {
+        final List<String> jsFiles = new ArrayList<>();
+        jsFiles.add(APP_JS);
+        write(outputDirectory, APP_JS, readResource(APP_JS));
+
+        final List<String> cssFiles = new ArrayList<>();
+        cssFiles.add(STYLES_CSS);
+        write(outputDirectory, STYLES_CSS, readResource(STYLES_CSS));
+
+        // Copy plugin files
+        configuration.getPlugins().forEach(plugin -> {
+            final Map<String, Path> pluginFiles = new HashMap<>(plugin.getPluginFiles());
+            final PluginConfiguration config = plugin.getConfig();
+
+            config.getJsFiles().forEach(jsFile -> {
+                final Path jsFilePath = pluginFiles.remove(jsFile);
+                final String key = pluginFileKey(config, jsFile);
+                jsFiles.add(key);
+                write(outputDirectory, key, jsFilePath);
+            });
+
+            config.getCssFiles().forEach(cssFile -> {
+                final Path cssFilePath = pluginFiles.remove(cssFile);
+                final String key = pluginFileKey(config, cssFile);
+                cssFiles.add(key);
+                write(outputDirectory, key, cssFilePath);
+            });
+
+            pluginFiles.forEach((key, path) -> {
+                final String pluginFileKey = pluginFileKey(config, key);
+                write(outputDirectory, pluginFileKey, path);
+            });
+        });
+
+        final FreemarkerContext context = configuration.requireContext(FreemarkerContext.class);
+
+        try (Writer writer = Files
+                .newBufferedWriter(
+                        Files.createDirectories(outputDirectory).resolve("index.html"),
+                        StandardCharsets.UTF_8
+                )) {
+            final Template template = context.getValue().getTemplate("index.html.ftl");
+            final Map<String, Object> dataModel = new HashMap<>();
+
+            write(outputDirectory, FAVICON_ICO, readResource(FAVICON_ICO));
+            dataModel.put("faviconUrl", FAVICON_ICO);
+            dataModel.put("stylesUrls", cssFiles);
+            dataModel.put("jsUrls", jsFiles);
+
+            // Serialize multi-report config to JSON
+            final JsonMapper mapper = JsonMapper.builder().build();
+            final String configJson = mapper.writeValueAsString(multiReportConfig);
+            dataModel.put("multiReportConfig", configJson);
+
+            final boolean analyticsDisable = Optional.ofNullable(System.getenv(Constants.NO_ANALYTICS))
+                    .map(Boolean::parseBoolean)
+                    .orElse(false);
+            dataModel.put("analyticsDisable", analyticsDisable);
+
+            dataModel.put("reportUuid", configuration.getUuid());
+            dataModel.put("reportName", configuration.getReportName());
+            dataModel.put("reportLanguage", configuration.getReportLanguage());
+            dataModel.put("allureVersion", configuration.getVersion());
+
+            template.process(dataModel, writer);
+        } catch (Exception e) {
+            throw new ReportGenerationException("could not generate multi-report web", e);
         }
     }
 

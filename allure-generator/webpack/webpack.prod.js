@@ -52,7 +52,16 @@ module.exports = merge(commonConfig({ env: ENV }), {
   },
   optimization: {
     runtimeChunk: false,
-    minimizer: [new TerserPlugin(), new CssMinimizerPlugin()],
+    minimizer: [
+      new TerserPlugin({
+        terserOptions: {
+          compress: {
+            drop_console: false, // Keep console.log statements
+          },
+        },
+      }),
+      new CssMinimizerPlugin(),
+    ],
   },
   plugins: [
     new MiniCssExtractPlugin({

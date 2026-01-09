@@ -55,6 +55,19 @@ public class GenerateCommand {
     )
     private boolean singleFileMode;
 
+    @Parameter(
+            names = {"--multi-report"},
+            description = "Generate Allure report in multi-report mode (frontend only, loads data from multiple reports dynamically)."
+    )
+    private boolean multiReportMode;
+
+    @Parameter(
+            names = {"--reports-dir"},
+            description = "Directory containing multiple Allure reports for multi-report mode.",
+            converter = PathConverter.class
+    )
+    private Path reportsDirectory;
+
     @ParametersDelegate
     private ResultsOptions resultsOptions = new ResultsOptions();
 
@@ -93,5 +106,13 @@ public class GenerateCommand {
 
     public boolean isSingleFileMode() {
         return singleFileMode;
+    }
+
+    public boolean isMultiReportMode() {
+        return multiReportMode;
+    }
+
+    public Path getReportsDirectory() {
+        return reportsDirectory;
     }
 }

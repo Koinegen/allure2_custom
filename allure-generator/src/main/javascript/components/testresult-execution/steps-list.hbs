@@ -2,7 +2,7 @@
     <div class="step">
         {{#if attachmentStep}}
         {{#each attachments}}
-          {{> ../../blocks/attachment-row/attachment-row . baseUrl=../../baseUrl}}
+          {{> ../../blocks/attachment-row/attachment-row . baseUrl=../../baseUrl sourceReportPath=../../sourceReportPath}}
         {{/each}}
         {{else}}
         <div class="{{b "step" "title" hasContent=hasContent}} long-line">
@@ -16,9 +16,9 @@
         </div>
         <div class="step__content">
           {{> ../../blocks/parameters-table/parameters-table parameters=parameters }}
-          {{~> steps-list steps=steps baseUrl=../baseUrl}}
+          {{~> steps-list steps=steps baseUrl=../baseUrl sourceReportPath=../sourceReportPath}}
           {{#each attachments}}
-            {{> ../../blocks/attachment-row/attachment-row . baseUrl=../../baseUrl}}
+            {{> ../../blocks/attachment-row/attachment-row . baseUrl=../../baseUrl sourceReportPath=../../sourceReportPath}}
           {{/each}}
           {{#if shouldDisplayMessage}}
             {{~> ../../blocks/status-details/status-details .}}

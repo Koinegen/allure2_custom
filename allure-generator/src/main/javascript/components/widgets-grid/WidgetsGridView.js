@@ -6,6 +6,10 @@ import { className } from "../../decorators";
 import { fetchAndShow } from "../../utils/loading";
 import pluginsRegistry from "../../utils/pluginsRegistry";
 import { getSettingsForWidgetGridPlugin } from "../../utils/settingsFactory";
+import WidgetsModel from "../../data/widgets/WidgetsModel";
+import MultiReportWidgetsModel from "../../data/widgets/MultiReportWidgetsModel";
+import TrendCollection from "../../data/trend/TrendCollection";
+import MultiReportTrendCollection from "../../data/multireport/MultiReportTrendCollection";
 
 const widgetTpl = (id) => `<div class="widget island" data-id="${id}">
     <div class="widget__handle">
@@ -85,7 +89,17 @@ class WidgetsGridView extends View {
     const el = $(widgetTpl(name));
     col.append(el);
     this.addRegion(name, { el: el.find(".widget__body") });
-    const widget = new Model({}, { name });
+
+    let WidgetModel = Model || WidgetsModel;
+    if (window.multiReportMode && window.multiReportConfig) {
+      if (Model === TrendCollection) {
+        WidgetModel = MultiReportTrendCollection;
+      } else {
+        WidgetModel = MultiReportWidgetsModel;
+      }
+    }
+
+    const widget = new WidgetModel({}, { name });
     fetchAndShow(this, name, widget, new Widget({ model: widget }));
   }
 }

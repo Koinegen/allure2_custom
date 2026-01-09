@@ -19,6 +19,7 @@ import io.qameta.allure.core.Configuration;
 import io.qameta.allure.core.FileSystemReportStorage;
 import io.qameta.allure.core.InMemoryReportStorage;
 import io.qameta.allure.core.LaunchResults;
+import io.qameta.allure.core.MultiReportConfig;
 import io.qameta.allure.core.ReportWebGenerator;
 import io.qameta.allure.util.DeleteVisitor;
 import org.slf4j.Logger;
@@ -26,11 +27,13 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -125,6 +128,83 @@ public class ReportGenerator {
     public void generateSingleFile(final Path outputDirectory, final List<Path> resultsDirectories) {
         final InMemoryReportStorage storage = new InMemoryReportStorage();
         generate(storage, outputDirectory, resultsDirectories);
+    }
+
+    /**
+     * Generate multi-report mode: frontend only, loads data from multiple reports dynamically.
+     *
+     * @param outputDirectory the output directory for the report
+     * @param reportsDirectory the directory containing multiple reports
+     */
+    public void generateMultiReport(final Path outputDirectory, final Path reportsDirectory) {
+        if (Objects.isNull(reportsDirectory) || Files.notExists(reportsDirectory)) {
+            LOGGER.error("Reports directory {} does not exist", reportsDirectory);
+            throw new IllegalArgumentException("Reports directory does not exist");
+        }
+
+        final MultiReportConfig config = discoverReports(reportsDirectory);
+        final FileSystemReportStorage storage = new FileSystemReportStorage(outputDirectory);
+        new ReportWebGenerator().generateMultiReport(configuration, storage, outputDirectory, config);
+    }
+
+    /**
+     * Discover reports in the given directory.
+     * Supports both flat structure (reports at first level) and nested structure (reports in subdirectories).
+     *
+     * @param reportsDirectory the directory to scan
+     * @return multi-report configuration
+     */
+    private MultiReportConfig discoverReports(final Path reportsDirectory) {
+        final String reportsBaseDirName = reportsDirectory.getFileName().toString();
+
+        final MultiReportConfig config = new MultiReportConfig()
+                .setMultiReportMode(true)
+                .setReportsBaseDir(reportsBaseDirName);
+
+        final List<MultiReportConfig.ReportInfo> reports = new ArrayList<>();
+
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(reportsDirectory)) {
+            for (final Path itemPath : stream) {
+                if (Files.isDirectory(itemPath)) {
+                    // Check if this directory is a report itself (flat structure)
+                    if (isAllureReport(itemPath)) {
+                        final String reportName = itemPath.getFileName().toString();
+                        final String relativePath = reportName;
+                        reports.add(new MultiReportConfig.ReportInfo()
+                                .setName(reportName)
+                                .setPath(relativePath));
+                    } else {
+                        // Check if there's a report subdirectory (nested structure)
+                        final Path reportSubdir = itemPath.resolve("report");
+                        if (Files.isDirectory(reportSubdir) && isAllureReport(reportSubdir)) {
+                            final String reportName = itemPath.getFileName().toString();
+                            final String relativePath = itemPath.getFileName().toString() + "/report";
+                            reports.add(new MultiReportConfig.ReportInfo()
+                                    .setName(reportName)
+                                    .setPath(relativePath));
+                        }
+                    }
+                }
+            }
+        } catch (IOException e) {
+            LOGGER.error("Error scanning reports directory {}", reportsDirectory, e);
+            throw new UncheckedIOException(e);
+        }
+
+        config.setReports(reports);
+        return config;
+    }
+
+    /**
+     * Check if a directory is an Allure report (has widgets/ or data/ subdirectory).
+     *
+     * @param directory the directory to check
+     * @return true if the directory appears to be an Allure report
+     */
+    private boolean isAllureReport(final Path directory) {
+        final Path widgetsDir = directory.resolve("widgets");
+        final Path dataDir = directory.resolve("data");
+        return Files.exists(widgetsDir) || Files.exists(dataDir);
     }
 
     private boolean isValidResultsDirectory(final Path resultsDirectory) {

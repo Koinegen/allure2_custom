@@ -37,12 +37,15 @@ class TestResultExecutionView extends View {
     const before = makeArray(this.model.get("beforeStages"));
     const test = makeArray(this.model.get("testStage"));
     const after = makeArray(this.model.get("afterStages"));
+    const sourceReport = this.model.get("_sourceReport");
     return {
       hasContent: before.length + test.length + after.length > 0,
       before: before,
       test: test,
       after: after,
       baseUrl: this.options.baseUrl,
+      sourceReport: sourceReport,
+      sourceReportPath: sourceReport ? sourceReport.path : null,
     };
   }
 
@@ -63,9 +66,11 @@ class TestResultExecutionView extends View {
       this.getRegion(name).destroy();
     } else {
       this.addRegion(name, { el: this.$(`.${name}`) });
+      const sourceReport = this.model.get("_sourceReport");
       this.getRegion(name).show(
         new AttachmentView({
           attachment: this.model.getAttachment(attachmentUid),
+          sourceReport,
         }),
       );
     }

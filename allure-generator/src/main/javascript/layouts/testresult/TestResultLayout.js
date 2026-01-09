@@ -1,6 +1,7 @@
 import { Model } from "backbone";
 import TestResultView from "../../components/testresult/TestResultView";
 import TestResultModel from "../../data/testresult/TestResultModel";
+import MultiReportTestResultModel from "../../data/multireport/MultiReportTestResultModel";
 import router from "../../router";
 import AppLayout from "../application/AppLayout";
 
@@ -8,7 +9,10 @@ export default class TestResultLayout extends AppLayout {
   initialize({ uid }) {
     super.initialize();
     this.uid = uid;
-    this.model = new TestResultModel({ uid });
+    const ModelClass = window.multiReportMode && window.multiReportConfig
+      ? MultiReportTestResultModel
+      : TestResultModel;
+    this.model = new ModelClass({ uid });
     this.routeState = new Model();
   }
 

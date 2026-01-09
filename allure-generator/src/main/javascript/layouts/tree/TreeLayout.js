@@ -1,13 +1,17 @@
 import { Model } from "backbone";
 import TestResultTreeView from "../../components/testresult-tree/TestResultTreeView.js";
 import TreeCollection from "../../data/tree/TreeCollection";
+import MultiReportTreeCollection from "../../data/multireport/MultiReportTreeCollection";
 import router from "../../router";
 import AppLayout from "../application/AppLayout";
 
 export default class TreeLayout extends AppLayout {
   initialize({ url }) {
     super.initialize();
-    this.tree = new TreeCollection([], { url });
+    const CollectionClass = window.multiReportMode && window.multiReportConfig
+      ? MultiReportTreeCollection
+      : TreeCollection;
+    this.tree = new CollectionClass([], { url });
     this.routeState = new Model();
   }
 
